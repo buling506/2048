@@ -3,1025 +3,709 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>角色 2048</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <title>2048</title>
   <style>
-    /* 自訂字體與低飽和度水彩藍調背景 */
     :root {
-      --bg-paper: #eef3f7;
-      --bg-wash-top: rgba(143, 177, 204, 0.28);
-      --bg-wash-bottom: rgba(168, 196, 190, 0.22);
-      --board-frame: #b8cad8;
-      --cell-empty: rgba(238, 244, 248, 0.72);
-      --ink-main: #2d4356;
-      --ink-muted: #5c768d;
-      --accent-blue: #6a93b5;
-      --accent-blue-hover: #5880a2;
-      --heart-rose: #d9778c;
+      --bg-top: #eef4f8;
+      --bg-bottom: #dce6ef;
+      --card-bg: rgba(255, 255, 255, 0.78);
+      --board-bg: #b8c9d9;
+      --cell-bg: #dce6f0;
+      --text-main: #344658;
+      --text-sub: #64788c;
+      --btn-bg: #6f8da8;
+      --btn-hover: #5b7994;
+      --board-size: min(92vw, 420px);
+      --board-pad: calc(var(--board-size) * 0.03);
+      --grid-gap: calc(var(--board-size) * 0.025);
+      --cell-size: calc((var(--board-size) - (var(--board-pad) * 2) - (var(--grid-gap) * 3)) / 4);
+      --tile-radius: calc(var(--cell-size) * 0.14);
     }
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
 
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
-      min-height: 100%;
-      font-family: "Noto Sans TC", "Inter", sans-serif;
-      color: var(--ink-main);
-      background-color: var(--bg-paper);
-      background-image:
-        radial-gradient(circle at 15% 12%, var(--bg-wash-top), transparent 48%),
-        radial-gradient(circle at 85% 20%, rgba(182, 205, 224, 0.34), transparent 44%),
-        radial-gradient(circle at 75% 88%, var(--bg-wash-bottom), transparent 52%),
-        linear-gradient(180deg, #f2f6f9 0%, #e7eff5 100%);
-      /* 防止手機上下左右滑動時整頁跟著捲動 */
+      height: 100%;
+      overflow: hidden;
       overscroll-behavior: none;
-      touch-action: manipulation;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--text-main);
     }
 
-    /* 水彩暈染質感卡片 */
-    .watercolor-panel {
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(138, 169, 194, 0.35);
-      box-shadow:
-        0 10px 26px -12px rgba(58, 86, 110, 0.16),
-        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    .app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    .header {
+      width: var(--board-size);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--text-main);
+    }
+
+    .scores {
+      display: flex;
+      gap: 8px;
     }
 
     .score-box {
-      background: rgba(226, 236, 244, 0.85);
-      border: 1px solid rgba(132, 164, 190, 0.35);
+      background: var(--card-bg);
+      border: 1px solid rgba(111, 141, 168, 0.22);
+      border-radius: 12px;
+      padding: 6px 12px;
+      min-width: 74px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(52, 70, 88, 0.06);
     }
 
-    /* 棋盤外框與滑動鎖定 */
-    #board-wrapper {
+    .score-label {
+      font-size: 11px;
+      color: var(--text-sub);
+      letter-spacing: 0.5px;
+    }
+
+    .score-value {
+      font-size: 18px;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--text-main);
+    }
+
+    .toolbar {
+      width: var(--board-size);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .btn-restart {
+      border: none;
+      border-radius: 10px;
+      background: var(--btn-bg);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 14px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(79, 108, 134, 0.22);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-restart:active {
+      transform: scale(0.97);
+      background: var(--btn-hover);
+    }
+
+    .board-wrap {
       position: relative;
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      background: linear-gradient(145deg, #c1d2e0, #adc2d4);
-      border-radius: 1rem;
-      padding: 3.5%;
-      border: 1px solid rgba(114, 148, 176, 0.45);
-      box-shadow:
-        0 14px 30px -14px rgba(45, 67, 86, 0.25),
-        inset 0 2px 6px rgba(255, 255, 255, 0.45);
+      width: var(--board-size);
+      height: var(--board-size);
+      background: var(--board-bg);
+      border-radius: 18px;
+      padding: var(--board-pad);
+      box-shadow: 0 10px 28px rgba(52, 70, 88, 0.14);
       touch-action: none;
-      user-select: none;
-      overflow: hidden;
     }
 
     .grid-bg {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      grid-template-rows: repeat(4, 1fr);
-      gap: 3.5%;
+      grid-template-columns: repeat(4, var(--cell-size));
+      grid-template-rows: repeat(4, var(--cell-size));
+      gap: var(--grid-gap);
       width: 100%;
       height: 100%;
     }
 
     .grid-cell {
-      background: var(--cell-empty);
-      border-radius: 0.75rem;
-      border: 1px solid rgba(255, 255, 255, 0.55);
-      box-shadow: inset 0 1px 3px rgba(84, 114, 138, 0.12);
+      width: var(--cell-size);
+      height: var(--cell-size);
+      background: var(--cell-bg);
+      border-radius: var(--tile-radius);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.65);
     }
 
-    /* 動態方塊層 */
-    #tiles-layer {
+    .tile-layer, .fx-layer {
       position: absolute;
-      inset: 3.5%;
+      inset: 0;
       pointer-events: none;
     }
 
     .tile {
       position: absolute;
-      width: 22.375%;
-      height: 22.375%;
-      border-radius: 0.75rem;
+      top: 0;
+      left: 0;
+      width: var(--cell-size);
+      height: var(--cell-size);
+      border-radius: var(--tile-radius);
       overflow: hidden;
-      transition:
-        transform 135ms cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 180ms ease;
-      background: rgba(244, 248, 251, 0.94);
-      border: 1.5px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 5px 12px rgba(45, 67, 86, 0.16);
+      background: #f5f9fc;
+      box-shadow: 0 3px 8px rgba(45, 63, 82, 0.16);
+      transition: transform 0.14s ease-out;
       will-change: transform;
     }
 
-    .tile.tile-new {
-      animation: popIn 180ms cubic-bezier(0.2, 1.25, 0.4, 1) forwards;
+    .tile-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #e9f1f7;
     }
 
-    .tile.tile-merged {
-      animation: mergeBump 210ms cubic-bezier(0.22, 1.25, 0.36, 1);
-      z-index: 6;
+    .tile.pop .tile-inner {
+      animation: tilePop 0.18s ease-out;
     }
 
-    /* 處於親嘴對嘴配對中的方塊微光提示 */
-    .tile.tile-kissing {
-      box-shadow:
-        0 0 0 2px rgba(217, 119, 140, 0.55),
-        0 6px 16px rgba(217, 119, 140, 0.25);
-    }
-
-    @keyframes popIn {
-      0% {
-        opacity: 0;
-        scale: 0.55;
-      }
-      100% {
-        opacity: 1;
-        scale: 1;
-      }
-    }
-
-    @keyframes mergeBump {
-      0% {
-        scale: 1;
-      }
-      50% {
-        scale: 1.12;
-      }
-      100% {
-        scale: 1;
-      }
+    @keyframes tilePop {
+      0% { transform: scale(0.75); }
+      70% { transform: scale(1.06); }
+      100% { transform: scale(1); }
     }
 
     .tile img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center;
       display: block;
-      pointer-events: none;
     }
 
-    /* 圖片載入失敗時的備援視覺樣式 */
     .tile-fallback {
-      width: 100%;
-      height: 100%;
-      display: flex;
+      display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 4px;
-      text-align: center;
-      background: linear-gradient(155deg, #dce8f2, #c4d7e6);
-      color: #294156;
-    }
-
-    .tile-fallback .fallback-val {
+      width: 100%;
+      height: 100%;
+      color: var(--text-main);
       font-weight: 700;
-      line-height: 1.1;
-      font-size: clamp(0.95rem, 3.6vw, 1.45rem);
+      gap: 2px;
     }
 
-    .tile-fallback .fallback-idx {
-      margin-top: 2px;
-      font-size: clamp(0.62rem, 2.2vw, 0.78rem);
-      color: #55728a;
+    .tile.img-error .tile-fallback {
+      display: flex;
     }
 
-    /* 左下角小數值徽章，方便辨識目前階級與數值 */
-    .tile-badge {
-      position: absolute;
-      left: 5px;
-      bottom: 5px;
-      padding: 1px 6px;
-      border-radius: 9999px;
-      font-size: 0.65rem;
-      font-weight: 700;
-      line-height: 1.35;
-      color: #263d52;
-      background: rgba(255, 255, 255, 0.82);
-      border: 1px solid rgba(128, 160, 186, 0.35);
-      pointer-events: none;
+    .tile-fallback .lv {
+      font-size: 12px;
+      color: var(--text-sub);
     }
 
-    /* 愛心特效層（位於兩個相鄰方塊正中央，持續 0.5 秒 / 500ms） */
-    #effects-layer {
-      position: absolute;
-      inset: 3.5%;
-      pointer-events: none;
-      z-index: 20;
+    .tile-fallback .num {
+      font-size: 20px;
     }
 
     .kiss-heart {
       position: absolute;
-      width: 13%;
-      height: 13%;
-      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      margin-left: -22px;
+      margin-top: -22px;
       display: flex;
       align-items: center;
       justify-content: center;
-      animation: heartFloatFade 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      filter: drop-shadow(0 4px 10px rgba(204, 92, 118, 0.35));
+      font-size: 30px;
+      line-height: 1;
+      filter: drop-shadow(0 3px 8px rgba(214, 78, 114, 0.45));
+      animation: kissFloat 0.5s ease-out forwards;
+      z-index: 20;
     }
 
-    .kiss-heart svg {
-      width: 100%;
-      height: 100%;
-    }
-
-    @keyframes heartFloatFade {
+    @keyframes kissFloat {
       0% {
         opacity: 0;
-        transform: translate(-50%, -42%) scale(0.45);
+        transform: scale(0.45) translateY(4px);
       }
       25% {
         opacity: 1;
-        transform: translate(-50%, -52%) scale(1.16);
+        transform: scale(1.18) translateY(-2px);
       }
       75% {
-        opacity: 0.95;
-        transform: translate(-50%, -62%) scale(1.02);
+        opacity: 1;
+        transform: scale(1) translateY(-8px);
       }
       100% {
         opacity: 0;
-        transform: translate(-50%, -74%) scale(0.85);
+        transform: scale(0.9) translateY(-14px);
       }
     }
 
-    /* 遊戲結束遮罩 */
-    #game-over-overlay {
+    .game-over {
       position: absolute;
       inset: 0;
-      border-radius: 1rem;
-      background: rgba(236, 243, 248, 0.82);
+      border-radius: 18px;
+      background: rgba(236, 243, 249, 0.88);
       backdrop-filter: blur(4px);
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 12px;
       z-index: 30;
-      padding: 1.25rem;
-      text-align: center;
     }
 
-    #game-over-overlay.active {
+    .game-over.show {
       display: flex;
-      animation: fadeOverlay 220ms ease-out forwards;
     }
 
-    @keyframes fadeOverlay {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    .btn-primary {
-      background-color: var(--accent-blue);
-      color: #ffffff;
-      transition: background-color 150ms ease, transform 120ms ease;
-    }
-
-    .btn-primary:hover {
-      background-color: var(--accent-blue-hover);
-    }
-
-    .btn-primary:active {
-      transform: scale(0.97);
+    .game-over-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-main);
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center px-3 py-4 sm:px-6 sm:py-6">
-  <main class="w-full max-w-[460px] flex flex-col gap-3.5 sm:gap-4">
-    <!-- 頂部標題、分數與重新開始 -->
-    <header class="watercolor-panel rounded-2xl p-3.5 sm:p-4">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[#273e52]">角色 2048</h1>
-          <p class="text-xs sm:text-sm text-[#5c768d] mt-0.5">滑動或方向鍵合併，對嘴即放愛心</p>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1 class="title">2048</h1>
+      <div class="scores">
+        <div class="score-box">
+          <div class="score-label">目前分數</div>
+          <div class="score-value" id="score">0</div>
         </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-          <div class="score-box rounded-xl px-2.5 py-1.5 text-center min-w-[66px] sm:min-w-[74px]">
-            <div class="text-[11px] font-medium text-[#5c768d] leading-tight">分數</div>
-            <div id="score-value" class="text-base sm:text-lg font-bold text-[#273e52] leading-tight">0</div>
-          </div>
-
-          <div class="score-box rounded-xl px-2.5 py-1.5 text-center min-w-[66px] sm:min-w-[74px]">
-            <div class="text-[11px] font-medium text-[#5c768d] leading-tight">最高分</div>
-            <div id="best-score-value" class="text-base sm:text-lg font-bold text-[#273e52] leading-tight">0</div>
-          </div>
+        <div class="score-box">
+          <div class="score-label">最高紀錄</div>
+          <div class="score-value" id="best">0</div>
         </div>
       </div>
+    </div>
 
-      <div class="mt-3 pt-2.5 border-t border-[#8aa9c2]/25 flex items-center justify-between gap-2">
-        <span class="text-xs text-[#4f6980]">
-          對嘴組合：<strong class="text-[#2d4356]">4左3</strong>、
-          <strong class="text-[#2d4356]">6左5</strong>、
-          <strong class="text-[#2d4356]">8左9</strong>
-        </span>
-        <button
-          id="restart-btn"
-          type="button"
-          class="btn-primary rounded-xl px-3.5 py-1.5 text-xs sm:text-sm font-semibold shadow-sm cursor-pointer"
-        >
-          重新開始
-        </button>
+    <div class="toolbar">
+      <div class="hint">滑動或使用方向鍵合成</div>
+      <button class="btn-restart" id="restartBtn" type="button">重新開始</button>
+    </div>
+
+    <div class="board-wrap" id="board">
+      <div class="grid-bg" id="gridBg">
+        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
       </div>
-    </header>
-
-    <!-- 4x4 遊戲棋盤區域 -->
-    <section aria-label="2048 遊戲棋盤" class="w-full">
-      <div id="board-wrapper">
-        <div class="grid-bg" aria-hidden="true">
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-          <div class="grid-cell"></div>
-        </div>
-
-        <div id="tiles-layer"></div>
-        <div id="effects-layer"></div>
-
-        <div id="game-over-overlay" role="dialog" aria-live="polite" aria-labelledby="game-over-title">
-          <h2 id="game-over-title" class="text-xl sm:text-2xl font-bold text-[#273e52]">棋盤已滿</h2>
-          <p class="text-sm text-[#4f6980] mt-1">本次得分：<span id="final-score" class="font-bold text-[#273e52]">0</span></p>
-          <button
-            id="overlay-restart-btn"
-            type="button"
-            class="btn-primary mt-4 rounded-xl px-5 py-2 text-sm font-semibold shadow"
-          >
-            再玩一次
-          </button>
-        </div>
+      <div class="tile-layer" id="tileLayer"></div>
+      <div class="fx-layer" id="fxLayer"></div>
+      <div class="game-over" id="gameOver">
+        <div class="game-over-title">無法再移動了</div>
+        <button class="btn-restart" id="retryBtn" type="button">再玩一次</button>
       </div>
-    </section>
-
-    <!-- 精簡規則說明 -->
-    <footer class="watercolor-panel rounded-2xl px-3.5 py-3 text-xs text-[#4f6980] leading-relaxed">
-      <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
-        <span class="font-semibold text-[#2d4356]">圖檔與數值（1.jpeg ～ 11.jpeg）</span>
-        <span class="text-[11px] text-[#68839a]">支援手機滑動與鍵盤方向鍵</span>
-      </div>
-      <p>
-        1=2、2=4、3=8、4=16、5=32、6=64、7=128、8=256、9=512、10=1024、11=2048。
-        當同一橫排中 <span class="font-medium text-[#2d4356]">4 在 3 左邊</span>、<span class="font-medium text-[#2d4356]">6 在 5 左邊</span> 或 <span class="font-medium text-[#2d4356]">8 在 9 左邊</span> 形成朝左對嘴相鄰時，兩者中間會出現 0.5 秒愛心特效（同一組未變動前不會重複跳出）。
-      </p>
-    </footer>
-  </main>
+    </div>
+  </div>
 
   <script>
-    (function () {
-      "use strict";
+    const SIZE = 4;
+    const BEST_KEY = "custom_2048_best_v1";
+    const KISS_PAIRS = new Set(["4-3", "6-5", "8-9"]);
 
-      const GRID_SIZE = 4;
-      const BEST_SCORE_STORAGE_KEY = "char2048_best_score_v1";
-      const HEART_DURATION_MS = 500;
+    const boardEl = document.getElementById("board");
+    const gridBgEl = document.getElementById("gridBg");
+    const tileLayerEl = document.getElementById("tileLayer");
+    const fxLayerEl = document.getElementById("fxLayer");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const gameOverEl = document.getElementById("gameOver");
+    const restartBtn = document.getElementById("restartBtn");
+    const retryBtn = document.getElementById("retryBtn");
 
-      /**
-       * 角色階級與數值對應表（由小到大，1.jpeg 至 11.jpeg）
-       * tileNum: 1..11
-       * value: 2..2048
-       * image: 同目錄下的 1.jpeg ~ 11.jpeg
-       */
-      const TILE_DEFS = [
-        { tileNum: 1, value: 2, image: "1.jpeg" },
-        { tileNum: 2, value: 4, image: "2.jpeg" },
-        { tileNum: 3, value: 8, image: "3.jpeg" },
-        { tileNum: 4, value: 16, image: "4.jpeg" },
-        { tileNum: 5, value: 32, image: "5.jpeg" },
-        { tileNum: 6, value: 64, image: "6.jpeg" },
-        { tileNum: 7, value: 128, image: "7.jpeg" },
-        { tileNum: 8, value: 256, image: "8.jpeg" },
-        { tileNum: 9, value: 512, image: "9.jpeg" },
-        { tileNum: 10, value: 1024, image: "10.jpeg" },
-        { tileNum: 11, value: 2048, image: "11.jpeg" }
-      ];
+    let grid = [];
+    let score = 0;
+    let best = Number(localStorage.getItem(BEST_KEY) || 0);
+    let nextId = 1;
+    let activeKissKeys = new Set();
+    let isMoving = false;
 
-      // 數值 -> 角色定義對照
-      const VALUE_TO_DEF = new Map(TILE_DEFS.map((d) => [d.value, d]));
+    bestEl.textContent = best;
 
-      // 親嘴對嘴條件：同一橫排水平相鄰，左方為 leftTileNum，右方為 rightTileNum
-      // 3(8)、5(32)、9(512) 朝左；4(16)、6(64)、8(256) 放在其左邊時呈現對嘴
-      const KISS_PAIRS = new Map([
-        [4, 3],
-        [6, 5],
-        [8, 9]
-      ]);
+    function levelFromValue(val) {
+      return Math.min(11, Math.max(1, Math.round(Math.log2(val))));
+    }
 
-      // DOM 元素參照
-      const tilesLayerEl = document.getElementById("tiles-layer");
-      const effectsLayerEl = document.getElementById("effects-layer");
-      const scoreEl = document.getElementById("score-value");
-      const bestScoreEl = document.getElementById("best-score-value");
-      const finalScoreEl = document.getElementById("final-score");
-      const gameOverOverlayEl = document.getElementById("game-over-overlay");
-      const restartBtnEl = document.getElementById("restart-btn");
-      const overlayRestartBtnEl = document.getElementById("overlay-restart-btn");
-      const boardWrapperEl = document.getElementById("board-wrapper");
+    function getCellMetrics(r, c) {
+      const cells = gridBgEl.children;
+      const cell = cells[r * SIZE + c];
+      return {
+        left: cell.offsetLeft,
+        top: cell.offsetTop,
+        width: cell.offsetWidth,
+        height: cell.offsetHeight
+      };
+    }
 
-      // 遊戲狀態
-      let grid = createEmptyGrid();
-      let score = 0;
-      let bestScore = loadBestScore();
-      let nextTileId = 1;
-      let isGameOver = false;
+    function createEmptyGrid() {
+      return Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+    }
 
-      /**
-       * 記錄「目前盤面上已經觸發過愛心特效的未變動配對簽章」
-       * 簽章格式為： `${row}:${leftCol}-${rightCol}:${leftNum}-${rightNum}`
-       * 只要盤面發生移動或變更，就重新比對當下存在的配對，避免同一對原地重複跳出特效。
-       */
-      let triggeredPairSignatures = new Set();
-
-      // 觸控滑動狀態
-      let touchStartX = null;
-      let touchStartY = null;
-      let touchHandledInGesture = false;
-
-      /**
-       * 建立空的 4x4 棋盤矩陣
-       */
-      function createEmptyGrid() {
-        return Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
-      }
-
-      /**
-       * 安全讀取 localStorage 最高分
-       */
-      function loadBestScore() {
-        try {
-          const raw = window.localStorage.getItem(BEST_SCORE_STORAGE_KEY);
-          const parsed = parseInt(raw || "0", 10);
-          return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-        } catch (err) {
-          console.warn("無法讀取最高分紀錄：", err);
-          return 0;
+    function getEmptyCells() {
+      const empty = [];
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (!grid[r][c]) empty.push({ r, c });
         }
       }
+      return empty;
+    }
 
-      /**
-       * 安全儲存 localStorage 最高分
-       */
-      function saveBestScore(value) {
-        try {
-          window.localStorage.setItem(BEST_SCORE_STORAGE_KEY, String(value));
-        } catch (err) {
-          console.warn("無法儲存最高分紀錄：", err);
-        }
+    function spawnRandomTile() {
+      const empty = getEmptyCells();
+      if (!empty.length) return;
+      const { r, c } = empty[Math.floor(Math.random() * empty.length)];
+      const value = Math.random() < 0.9 ? 2 : 4;
+      grid[r][c] = {
+        id: nextId++,
+        value,
+        isNew: true,
+        merged: false
+      };
+    }
+
+    function updateScore(add) {
+      score += add;
+      scoreEl.textContent = score;
+      if (score > best) {
+        best = score;
+        bestEl.textContent = best;
+        localStorage.setItem(BEST_KEY, String(best));
       }
+    }
 
-      /**
-       * 更新分數與最高分畫面
-       */
-      function updateScoreDisplay() {
-        scoreEl.textContent = String(score);
-        if (score > bestScore) {
-          bestScore = score;
-          saveBestScore(bestScore);
-        }
-        bestScoreEl.textContent = String(bestScore);
-      }
+    function renderBoard(skipAnimation = false) {
+      const existingEls = new Map();
+      tileLayerEl.querySelectorAll(".tile").forEach(el => {
+        existingEls.set(el.dataset.id, el);
+      });
 
-      /**
-       * 初始化或重新開始遊戲
-       */
-      function startNewGame() {
-        try {
-          grid = createEmptyGrid();
-          score = 0;
-          isGameOver = false;
-          triggeredPairSignatures.clear();
-          tilesLayerEl.innerHTML = "";
-          effectsLayerEl.innerHTML = "";
-          gameOverOverlayEl.classList.remove("active");
-          updateScoreDisplay();
+      const aliveIds = new Set();
 
-          // 初始放入兩顆方塊（多半為 2，偶爾為 4）
-          spawnRandomTile();
-          spawnRandomTile();
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const tile = grid[r][c];
+          if (!tile) continue;
 
-          renderBoard(false);
-          evaluateKissPairs();
-        } catch (err) {
-          console.error("初始化遊戲失敗：", err);
-        }
-      }
+          const idStr = String(tile.id);
+          aliveIds.add(idStr);
+          const m = getCellMetrics(r, c);
+          const lv = levelFromValue(tile.value);
 
-      /**
-       * 在隨機空位產生新方塊（90% 機率為 2，10% 機率為 4）
-       */
-      function spawnRandomTile() {
-        const emptyCells = [];
-        for (let r = 0; r < GRID_SIZE; r++) {
-          for (let c = 0; c < GRID_SIZE; c++) {
-            if (!grid[r][c]) {
-              emptyCells.push({ r, c });
-            }
-          }
-        }
-
-        if (emptyCells.length === 0) return null;
-
-        const chosen = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-        const value = Math.random() < 0.9 ? 2 : 4;
-        const def = VALUE_TO_DEF.get(value);
-
-        const tile = {
-          id: nextTileId++,
-          value: def.value,
-          tileNum: def.tileNum,
-          image: def.image,
-          row: chosen.r,
-          col: chosen.c,
-          isNew: true,
-          isMerged: false
-        };
-
-        grid[chosen.r][chosen.c] = tile;
-        return tile;
-      }
-
-      /**
-       * 依指定方向（'up' | 'down' | 'left' | 'right'）執行 2048 移動與合併
-       * 回傳是否有任何方塊移動或合併
-       */
-      function move(direction) {
-        if (isGameOver) return false;
-
-        let moved = false;
-        let gainedScore = 0;
-
-        // 重置上一輪的動畫標記
-        for (let r = 0; r < GRID_SIZE; r++) {
-          for (let c = 0; c < GRID_SIZE; c++) {
-            if (grid[r][c]) {
-              grid[r][c].isNew = false;
-              grid[r][c].isMerged = false;
-            }
-          }
-        }
-
-        const nextGrid = createEmptyGrid();
-
-        /**
-         * 處理單一列或單一行（以「由前往後」壓縮與合併）
-         * lineTiles: 該方向上的現存方塊陣列（由目標端往起點排列，合併後再放回對應座標）
-         */
-        function compressAndMerge(tilesInLine) {
-          const result = [];
-          let i = 0;
-          while (i < tilesInLine.length) {
-            const current = tilesInLine[i];
-            const next = tilesInLine[i + 1];
-
-            // 相同數值且未超過最高階（2048）才合併；若已達 2048 則依經典規則不繼續合成
-            if (next && current.value === next.value && current.value < 2048) {
-              const mergedValue = current.value * 2;
-              const def = VALUE_TO_DEF.get(mergedValue);
-              if (def) {
-                gainedScore += mergedValue;
-                moved = true;
-                result.push({
-                  id: nextTileId++,
-                  value: def.value,
-                  tileNum: def.tileNum,
-                  image: def.image,
-                  row: 0,
-                  col: 0,
-                  isNew: false,
-                  isMerged: true
-                });
-                i += 2;
-                continue;
-              }
-            }
-
-            result.push(current);
-            i += 1;
-          }
-          return result;
-        }
-
-        if (direction === "left") {
-          for (let r = 0; r < GRID_SIZE; r++) {
-            const rowTiles = [];
-            for (let c = 0; c < GRID_SIZE; c++) {
-              if (grid[r][c]) rowTiles.push(grid[r][c]);
-            }
-            const merged = compressAndMerge(rowTiles);
-            for (let c = 0; c < merged.length; c++) {
-              const t = merged[c];
-              if (t.row !== r || t.col !== c || t.isMerged) {
-                moved = true;
-              }
-              t.row = r;
-              t.col = c;
-              nextGrid[r][c] = t;
-            }
-          }
-        } else if (direction === "right") {
-          for (let r = 0; r < GRID_SIZE; r++) {
-            const rowTiles = [];
-            for (let c = GRID_SIZE - 1; c >= 0; c--) {
-              if (grid[r][c]) rowTiles.push(grid[r][c]);
-            }
-            const merged = compressAndMerge(rowTiles);
-            for (let idx = 0; idx < merged.length; idx++) {
-              const targetCol = GRID_SIZE - 1 - idx;
-              const t = merged[idx];
-              if (t.row !== r || t.col !== targetCol || t.isMerged) {
-                moved = true;
-              }
-              t.row = r;
-              t.col = targetCol;
-              nextGrid[r][targetCol] = t;
-            }
-          }
-        } else if (direction === "up") {
-          for (let c = 0; c < GRID_SIZE; c++) {
-            const colTiles = [];
-            for (let r = 0; r < GRID_SIZE; r++) {
-              if (grid[r][c]) colTiles.push(grid[r][c]);
-            }
-            const merged = compressAndMerge(colTiles);
-            for (let r = 0; r < merged.length; r++) {
-              const t = merged[r];
-              if (t.row !== r || t.col !== c || t.isMerged) {
-                moved = true;
-              }
-              t.row = r;
-              t.col = c;
-              nextGrid[r][c] = t;
-            }
-          }
-        } else if (direction === "down") {
-          for (let c = 0; c < GRID_SIZE; c++) {
-            const colTiles = [];
-            for (let r = GRID_SIZE - 1; r >= 0; r--) {
-              if (grid[r][c]) colTiles.push(grid[r][c]);
-            }
-            const merged = compressAndMerge(colTiles);
-            for (let idx = 0; idx < merged.length; idx++) {
-              const targetRow = GRID_SIZE - 1 - idx;
-              const t = merged[idx];
-              if (t.row !== targetRow || t.col !== c || t.isMerged) {
-                moved = true;
-              }
-              t.row = targetRow;
-              t.col = c;
-              nextGrid[targetRow][c] = t;
-            }
-          }
-        }
-
-        if (!moved) {
-          return false;
-        }
-
-        grid = nextGrid;
-        if (gainedScore > 0) {
-          score += gainedScore;
-          updateScoreDisplay();
-        }
-
-        // 每次有效移動後生成一顆新方塊
-        spawnRandomTile();
-
-        // 盤面已發生變化，重新比對親嘴對嘴條件並更新防重複簽章
-        evaluateKissPairs();
-        renderBoard(true);
-
-        if (!hasAvailableMoves()) {
-          isGameOver = true;
-          finalScoreEl.textContent = String(score);
-          gameOverOverlayEl.classList.add("active");
-        }
-
-        return true;
-      }
-
-      /**
-       * 檢查目前棋盤是否還有合法移動或合併
-       */
-      function hasAvailableMoves() {
-        for (let r = 0; r < GRID_SIZE; r++) {
-          for (let c = 0; c < GRID_SIZE; c++) {
-            const cell = grid[r][c];
-            if (!cell) return true;
-            if (c + 1 < GRID_SIZE && grid[r][c + 1] && grid[r][c + 1].value === cell.value && cell.value < 2048) {
-              return true;
-            }
-            if (r + 1 < GRID_SIZE && grid[r + 1][c] && grid[r + 1][c].value === cell.value && cell.value < 2048) {
-              return true;
-            }
-          }
-        }
-        return false;
-      }
-
-      /**
-       * 掃描同一橫排中符合「左右對嘴」的相鄰方塊組合：
-       * - 僅限同一列（row 相同）且水平相鄰（col 與 col + 1）
-       * - 左邊為 4(16) 且右邊為 3(8)
-       * - 左邊為 6(64) 且右邊為 5(32)
-       * - 左邊為 8(256) 且右邊為 9(512)
-       * - 垂直相鄰、顛倒順序或其它組合皆不觸發
-       * - 同一未變動配對若已觸發過，在盤面變化前不重複觸發
-       */
-      function evaluateKissPairs() {
-        const activePairs = [];
-        const currentSignatures = new Set();
-
-        for (let r = 0; r < GRID_SIZE; r++) {
-          for (let c = 0; c < GRID_SIZE - 1; c++) {
-            const leftTile = grid[r][c];
-            const rightTile = grid[r][c + 1];
-            if (!leftTile || !rightTile) continue;
-
-            const expectedRightNum = KISS_PAIRS.get(leftTile.tileNum);
-            if (expectedRightNum && rightTile.tileNum === expectedRightNum) {
-              const signature = `${r}:${c}-${c + 1}:${leftTile.tileNum}-${rightTile.tileNum}`;
-              currentSignatures.add(signature);
-              activePairs.push({
-                row: r,
-                leftCol: c,
-                rightCol: c + 1,
-                leftTile,
-                rightTile,
-                signature
-              });
-            }
-          }
-        }
-
-        // 清除已經不再存在的配對簽章，讓未來若再次組成相同位置與組合時可重新觸發
-        for (const prevSig of Array.from(triggeredPairSignatures)) {
-          if (!currentSignatures.has(prevSig)) {
-            triggeredPairSignatures.delete(prevSig);
-          }
-        }
-
-        // 僅對「尚未觸發過」的現行對嘴配對顯示 0.5 秒愛心特效
-        for (const pair of activePairs) {
-          if (!triggeredPairSignatures.has(pair.signature)) {
-            triggeredPairSignatures.add(pair.signature);
-            spawnKissHeartEffect(pair.row, pair.leftCol, pair.rightCol);
-          }
-        }
-
-        return activePairs;
-      }
-
-      /**
-       * 計算指定行列在棋盤內（以 0..4 格子單位換算百分比）的中心點座標
-       */
-      function getCellCenterPercent(row, col) {
-        // 4 格均分，每格寬高 25%，中心點為 (col + 0.5) * 25% 與 (row + 0.5) * 25%
-        return {
-          x: (col + 0.5) * 25,
-          y: (row + 0.5) * 25
-        };
-      }
-
-      /**
-       * 在兩個水平相鄰方塊正中央產生愛心特效，持續 500ms（0.5 秒）後自動移除
-       */
-      function spawnKissHeartEffect(row, leftCol, rightCol) {
-        try {
-          const leftCenter = getCellCenterPercent(row, leftCol);
-          const rightCenter = getCellCenterPercent(row, rightCol);
-          const midX = (leftCenter.x + rightCenter.x) / 2;
-          const midY = (leftCenter.y + rightCenter.y) / 2;
-
-          const heartEl = document.createElement("div");
-          heartEl.className = "kiss-heart";
-          heartEl.style.left = `${midX}%`;
-          heartEl.style.top = `${midY}%`;
-          heartEl.setAttribute("aria-hidden", "true");
-
-          heartEl.innerHTML = `
-            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path
-                d="M32 55.5C32 55.5 9.5 41.2 9.5 23.2C9.5 15.8 15.3 10 22.6 10C26.9 10 30.6 12.1 32 15.3C33.4 12.1 37.1 10 41.4 10C48.7 10 54.5 15.8 54.5 23.2C54.5 41.2 32 55.5 32 55.5Z"
-                fill="#e07a90"
-                stroke="#fff7f9"
-                stroke-width="3.2"
-                stroke-linejoin="round"
-              />
-            </svg>
-          `;
-
-          effectsLayerEl.appendChild(heartEl);
-
-          window.setTimeout(() => {
-            if (heartEl.parentNode) {
-              heartEl.parentNode.removeChild(heartEl);
-            }
-          }, HEART_DURATION_MS);
-        } catch (err) {
-          console.error("顯示愛心特效時發生錯誤：", err);
-        }
-      }
-
-      /**
-       * 計算方塊在 #tiles-layer 中的百分比位移
-       * 每格 25% 寬高，方塊寬高 22.375%，間距約 1.3125% * 2
-       */
-      function getTileTranslatePercent(row, col) {
-        const x = col * 25 + 1.3125;
-        const y = row * 25 + 1.3125;
-        return `translate3d(${x / 0.22375}%, ${y / 0.22375}%, 0)`;
-      }
-
-      /**
-       * 渲染所有棋盤方塊與目前對嘴高亮狀態
-       */
-      function renderBoard(animateTransitions) {
-        // 蒐集目前處於左右對嘴中的方塊 ID，用於輕微視覺標示
-        const kissingTileIds = new Set();
-        for (let r = 0; r < GRID_SIZE; r++) {
-          for (let c = 0; c < GRID_SIZE - 1; c++) {
-            const leftT = grid[r][c];
-            const rightT = grid[r][c + 1];
-            if (leftT && rightT && KISS_PAIRS.get(leftT.tileNum) === rightT.tileNum) {
-              kissingTileIds.add(leftT.id);
-              kissingTileIds.add(rightT.id);
-            }
-          }
-        }
-
-        const activeTiles = [];
-        for (let r = 0; r < GRID_SIZE; r++) {
-          for (let c = 0; c < GRID_SIZE; c++) {
-            if (grid[r][c]) {
-              activeTiles.push(grid[r][c]);
-            }
-          }
-        }
-
-        // 移除已不存在的 DOM 方塊
-        const existingEls = new Map();
-        Array.from(tilesLayerEl.children).forEach((el) => {
-          const id = Number(el.dataset.tileId);
-          existingEls.set(id, el);
-        });
-
-        const activeIds = new Set(activeTiles.map((t) => t.id));
-        existingEls.forEach((el, id) => {
-          if (!activeIds.has(id)) {
-            el.remove();
-          }
-        });
-
-        // 更新或建立方塊 DOM
-        activeTiles.forEach((tile) => {
-          let el = existingEls.get(tile.id);
-
+          let el = existingEls.get(idStr);
           if (!el) {
             el = document.createElement("div");
             el.className = "tile";
-            el.dataset.tileId = String(tile.id);
+            el.dataset.id = idStr;
+
+            const inner = document.createElement("div");
+            inner.className = "tile-inner";
 
             const img = document.createElement("img");
-            img.src = tile.image;
-            img.alt = `角色 ${tile.tileNum}（數值 ${tile.value}）`;
-            img.loading = "eager";
-            img.decoding = "async";
+            img.src = `${lv}.jpeg`;
+            img.alt = `${lv}`;
+            img.draggable = false;
+            img.onerror = () => {
+              el.classList.add("img-error");
+            };
 
-            // 圖片載入失敗時，顯示數值與角色編號的乾淨備援視覺
-            img.addEventListener("error", () => {
-              if (!el.querySelector(".tile-fallback")) {
-                img.style.display = "none";
-                const fallback = document.createElement("div");
-                fallback.className = "tile-fallback";
-                fallback.innerHTML = `
-                  <span class="fallback-val">${tile.value}</span>
-                  <span class="fallback-idx">圖 ${tile.tileNum}</span>
-                `;
-                el.insertBefore(fallback, badge);
-              }
-            });
+            const fallback = document.createElement("div");
+            fallback.className = "tile-fallback";
+            fallback.innerHTML = `<span class="lv">#${lv}</span><span class="num">${tile.value}</span>`;
 
-            const badge = document.createElement("span");
-            badge.className = "tile-badge";
-            badge.textContent = `${tile.tileNum}·${tile.value}`;
-
-            el.appendChild(img);
-            el.appendChild(badge);
-            tilesLayerEl.appendChild(el);
+            inner.appendChild(img);
+            inner.appendChild(fallback);
+            el.appendChild(inner);
+            tileLayerEl.appendChild(el);
+          } else {
+            const img = el.querySelector("img");
+            const expectedSrc = `${lv}.jpeg`;
+            if (img && img.getAttribute("src") !== expectedSrc) {
+              el.classList.remove("img-error");
+              img.src = expectedSrc;
+              img.alt = `${lv}`;
+            }
+            const lvEl = el.querySelector(".lv");
+            const numEl = el.querySelector(".num");
+            if (lvEl) lvEl.textContent = `#${lv}`;
+            if (numEl) numEl.textContent = String(tile.value);
           }
 
-          if (!animateTransitions) {
+          if (skipAnimation || tile.isNew) {
             el.style.transition = "none";
           } else {
-            el.style.transition = "";
+            el.style.transition = "transform 0.14s ease-out";
           }
 
-          el.style.transform = getTileTranslatePercent(tile.row, tile.col);
+          el.style.width = `${m.width}px`;
+          el.style.height = `${m.height}px`;
+          el.style.transform = `translate3d(${m.left}px, ${m.top}px, 0)`;
 
-          el.classList.toggle("tile-new", Boolean(tile.isNew));
-          el.classList.toggle("tile-merged", Boolean(tile.isMerged));
-          el.classList.toggle("tile-kissing", kissingTileIds.has(tile.id));
+          if (tile.isNew || tile.merged) {
+            el.classList.remove("pop");
+            void el.offsetWidth;
+            el.classList.add("pop");
+          }
+
+          if (tile.isNew) {
+            requestAnimationFrame(() => {
+              el.style.transition = "transform 0.14s ease-out";
+            });
+          }
+
+          tile.isNew = false;
+          tile.merged = false;
+        }
+      }
+
+      existingEls.forEach((el, id) => {
+        if (!aliveIds.has(id)) {
+          el.remove();
+        }
+      });
+    }
+
+    function spawnHeart(x, y) {
+      const heart = document.createElement("div");
+      heart.className = "kiss-heart";
+      heart.textContent = "❤️";
+      heart.style.left = `${x}px`;
+      heart.style.top = `${y}px`;
+      fxLayerEl.appendChild(heart);
+      setTimeout(() => {
+        heart.remove();
+      }, 500);
+    }
+
+    function checkKissEffects(boardMoved) {
+      const currentPairs = new Map();
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE - 1; c++) {
+          const leftTile = grid[r][c];
+          const rightTile = grid[r][c + 1];
+          if (!leftTile || !rightTile) continue;
+
+          const leftLv = levelFromValue(leftTile.value);
+          const rightLv = levelFromValue(rightTile.value);
+          const pairCode = `${leftLv}-${rightLv}`;
+
+          if (KISS_PAIRS.has(pairCode)) {
+            const stateKey = `${r}:${c}:${leftTile.id}:${rightTile.id}:${pairCode}`;
+            currentPairs.set(stateKey, { r, c });
+          }
+        }
+      }
+
+      if (boardMoved) {
+        currentPairs.forEach((pos, key) => {
+          if (!activeKissKeys.has(key)) {
+            const leftM = getCellMetrics(pos.r, pos.c);
+            const rightM = getCellMetrics(pos.r, pos.c + 1);
+            const midX = (leftM.left + leftM.width + rightM.left) / 2;
+            const midY = leftM.top + leftM.height / 2;
+            spawnHeart(midX, midY);
+          }
         });
       }
 
-      /**
-       * 鍵盤方向鍵支援
-       */
-      function handleKeyDown(event) {
-        if (isGameOver) return;
+      activeKissKeys = new Set(currentPairs.keys());
+    }
 
-        let direction = null;
-        switch (event.key) {
-          case "ArrowLeft":
-            direction = "left";
-            break;
-          case "ArrowRight":
-            direction = "right";
-            break;
-          case "ArrowUp":
-            direction = "up";
-            break;
-          case "ArrowDown":
-            direction = "down";
-            break;
-          default:
-            return;
+    function canMove() {
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const cur = grid[r][c];
+          if (!cur) return true;
+          if (c + 1 < SIZE && grid[r][c + 1] && grid[r][c + 1].value === cur.value) return true;
+          if (r + 1 < SIZE && grid[r + 1][c] && grid[r + 1][c].value === cur.value) return true;
         }
-
-        event.preventDefault();
-        move(direction);
       }
+      return false;
+    }
 
-      /**
-       * 手機觸控滑動支援（防止誤觸整頁捲動）
-       */
-      function handleTouchStart(event) {
-        if (!event.touches || event.touches.length === 0) return;
-        const touch = event.touches[0];
-        touchStartX = touch.clientX;
-        touchStartY = touch.clientY;
-        touchHandledInGesture = false;
-      }
+    function slideLine(line) {
+      const items = line.filter(Boolean);
+      const result = [];
+      let gained = 0;
 
-      function handleTouchMove(event) {
-        // 阻止在棋盤上滑動時觸發瀏覽器預設滾動或下拉刷新
-        if (touchStartX !== null && touchStartY !== null) {
-          event.preventDefault();
-        }
-
-        if (isGameOver || touchHandledInGesture || !event.touches || event.touches.length === 0) {
-          return;
-        }
-
-        const touch = event.touches[0];
-        const dx = touch.clientX - touchStartX;
-        const dy = touch.clientY - touchStartY;
-        const threshold = 28;
-
-        if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) {
-          return;
-        }
-
-        touchHandledInGesture = true;
-        if (Math.abs(dx) > Math.abs(dy)) {
-          move(dx > 0 ? "right" : "left");
+      for (let i = 0; i < items.length; i++) {
+        if (i + 1 < items.length && items[i].value === items[i + 1].value) {
+          const newVal = items[i].value * 2;
+          gained += newVal;
+          result.push({
+            id: items[i].id,
+            value: newVal,
+            isNew: false,
+            merged: true
+          });
+          i++;
         } else {
-          move(dy > 0 ? "down" : "up");
+          result.push({
+            id: items[i].id,
+            value: items[i].value,
+            isNew: false,
+            merged: false
+          });
         }
       }
 
-      function handleTouchEnd() {
-        touchStartX = null;
-        touchStartY = null;
-        touchHandledInGesture = false;
+      while (result.length < SIZE) {
+        result.push(null);
       }
 
-      // 綁定控制項事件
-      restartBtnEl.addEventListener("click", startNewGame);
-      overlayRestartBtnEl.addEventListener("click", startNewGame);
-      window.addEventListener("keydown", handleKeyDown, { passive: false });
+      return { result, gained };
+    }
 
-      boardWrapperEl.addEventListener("touchstart", handleTouchStart, { passive: true });
-      boardWrapperEl.addEventListener("touchmove", handleTouchMove, { passive: false });
-      boardWrapperEl.addEventListener("touchend", handleTouchEnd, { passive: true });
-      boardWrapperEl.addEventListener("touchcancel", handleTouchEnd, { passive: true });
+    function move(direction) {
+      if (isMoving) return;
 
-      // 啟動遊戲
-      startNewGame();
-    })();
+      let moved = false;
+      let totalGained = 0;
+      const nextGrid = createEmptyGrid();
+
+      for (let i = 0; i < SIZE; i++) {
+        const line = [];
+        for (let j = 0; j < SIZE; j++) {
+          if (direction === "left") line.push(grid[i][j]);
+          else if (direction === "right") line.push(grid[i][SIZE - 1 - j]);
+          else if (direction === "up") line.push(grid[j][i]);
+          else if (direction === "down") line.push(grid[SIZE - 1 - j][i]);
+        }
+
+        const { result, gained } = slideLine(line);
+        totalGained += gained;
+
+        for (let j = 0; j < SIZE; j++) {
+          let r = i, c = j;
+          if (direction === "right") c = SIZE - 1 - j;
+          else if (direction === "up") { r = j; c = i; }
+          else if (direction === "down") { r = SIZE - 1 - j; c = i; }
+
+          nextGrid[r][c] = result[j];
+
+          const prev = grid[r][c];
+          const curr = nextGrid[r][c];
+          if ((prev === null) !== (curr === null)) {
+            moved = true;
+          } else if (prev && curr && (prev.id !== curr.id || prev.value !== curr.value)) {
+            moved = true;
+          }
+        }
+      }
+
+      if (!moved) return;
+
+      isMoving = true;
+      grid = nextGrid;
+      if (totalGained > 0) updateScore(totalGained);
+
+      renderBoard(false);
+
+      setTimeout(() => {
+        spawnRandomTile();
+        renderBoard(false);
+        checkKissEffects(true);
+
+        if (!canMove()) {
+          gameOverEl.classList.add("show");
+        }
+        isMoving = false;
+      }, 145);
+    }
+
+    function initGame() {
+      grid = createEmptyGrid();
+      score = 0;
+      scoreEl.textContent = "0";
+      activeKissKeys.clear();
+      tileLayerEl.innerHTML = "";
+      fxLayerEl.innerHTML = "";
+      gameOverEl.classList.remove("show");
+      isMoving = false;
+
+      spawnRandomTile();
+      spawnRandomTile();
+      renderBoard(true);
+      checkKissEffects(false);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      const keyMap = {
+        ArrowLeft: "left",
+        ArrowRight: "right",
+        ArrowUp: "up",
+        ArrowDown: "down"
+      };
+      if (keyMap[e.key]) {
+        e.preventDefault();
+        move(keyMap[e.key]);
+      }
+    });
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    boardEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    boardEl.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+    }, { passive: false });
+
+    boardEl.addEventListener("touchend", (e) => {
+      if (!e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+
+      if (Math.max(absX, absY) < 24) return;
+
+      if (absX > absY) {
+        move(dx > 0 ? "right" : "left");
+      } else {
+        move(dy > 0 ? "down" : "up");
+      }
+    }, { passive: true });
+
+    window.addEventListener("resize", () => {
+      renderBoard(true);
+    });
+
+    restartBtn.addEventListener("click", initGame);
+    retryBtn.addEventListener("click", initGame);
+
+    initGame();
   </script>
 </body>
 </html>
